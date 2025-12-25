@@ -1,0 +1,93 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+
+  room Room[]
+  @@unique([email])
+  @@map("user")
+}
+
+model Room {
+  id String @id @default(uuid()) // Ech room has its unique id
+  roomOwner String // ownerID WHO has created this room 
+  roomCode String // roomCOde for joing the room 
+  // we can crate the active also wheather the room Is active or not
+  isActive Boolean @default(true)
+
+  // userId String
+  user User @relation(fields: [roomOwner], references: [id])
+  // created the relation with the user tabel one to many becuse one user 
+  // can create many room 
+
+  // here I have one doubt is is there is need to keep two diffent same thing 
+  // userId and ownerId but are the id form the user tabel so in the relation we 
+  // shpuld directly give ownerId insted of userId , in the relation and remove the 
+  // userID THAT is what I am thinking is coorect becuse both are doing the same thing 
+  // and giving the ownerId in the relation will also cross chekc that user with this id
+  // exist 
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
